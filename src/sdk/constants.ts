@@ -379,6 +379,10 @@ export enum SpaceEvent {
     SPACES_BRANDING_LOGO_UPDATED = "SPACES_BRANDING_LOGO_UPDATED",
     /** Used to receive {@link OwnerFeaturesUpdated} */
     OWNER_FEATURES_UPDATED = "OWNER_FEATURES_UPDATED",
+    /** Used to receive {@link SpacesReadOnlyUpdated} */
+    SPACES_READ_ONLY_UPDATED = "SPACES_READ_ONLY_UPDATED",
+    /** Used to receive {@link SpacesActivityOrder} */
+    SPACES_ACTIVITY_ORDER = "SPACES_ACTIVITY_ORDER",
 }
 
 /**
@@ -682,6 +686,8 @@ export enum InternalApi {
     UPDATE_SPACE_AUTO_RECORD_JOIN_MODE = "updateSpaceAutoRecordJoinMode",
     UPDATE_SPACE_ASSIGNED_NODE = "updateSpaceAssignedNode",
     UPDATE_CHANNEL_ASSIGNED_NODE = "updateChannelAssignedNode",
+    SET_ACTIVE_SPACES = "setActiveSpaces",
+    GET_SPACES_ACTIVITY_ORDER = "getSpacesActivityOrder",
     MUTE_CHANNEL = "muteChannel",
     UNMUTE_CHANNEL = "unmuteChannel",
     CREATE_SPACE_THREAD = "createSpaceThread",
@@ -807,6 +813,9 @@ export enum SpaceError {
     USER_ALREADY_JOINED = "User already joined",
     RESTRICTED_ACCESS = "Restricted access",
     UPDATE_NICKNAME_ACCESS_RIGHTS_ERROR = "Only the owner or the user themselves can update the nickname",
+    SPACE_READ_ONLY = "Space is read-only",
+    TOO_MANY_ACTIVE_SPACES = "Too many active spaces for the plan",
+    NO_ACTIVE_SPACES = "At least one space must stay active",
 }
 
 export enum ExamplesError {
@@ -2192,6 +2201,7 @@ export type SfuSpace = {
     locked: boolean;
     brandingLogo: string;
     recordMeetingsAvailable: boolean;
+    readOnly: boolean;
 }
 
 export type SpaceCreatedEvent = InternalMessage & {
@@ -2641,6 +2651,16 @@ export type SpacesBrandingLogoUpdated = InternalMessage & {
 export type OwnerFeaturesUpdated = InternalMessage & {
     ownerId: string;
     recordMeetingsAvailable: boolean;
+}
+
+export type SpacesReadOnlyUpdated = InternalMessage & {
+    ownerId: string;
+    readOnlySpaceIds: Array<string>;
+    activeSpaceIds: Array<string>;
+}
+
+export type SpacesActivityOrder = InternalMessage & {
+    spaceIds: Array<string>;
 }
 
 export type CustomDomainAdded = InternalMessage & {

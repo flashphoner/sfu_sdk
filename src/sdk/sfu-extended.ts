@@ -207,6 +207,8 @@ import {
     OwnerSpacesUsersEvent,
     SpacesBrandingLogoUpdated,
     OwnerFeaturesUpdated,
+    SpacesReadOnlyUpdated,
+    SpacesActivityOrder,
     CustomDomainAdded,
     CustomDomainRemoved,
     StorageSectionsEvent,
@@ -1075,6 +1077,13 @@ export class SfuExtended {
                         } else if (data[0].type === SpaceEvent.OWNER_FEATURES_UPDATED) {
                             const event = data[0] as OwnerFeaturesUpdated;
                             this.#notifier.notify(SpaceEvent.OWNER_FEATURES_UPDATED, event);
+                        } else if (data[0].type === SpaceEvent.SPACES_READ_ONLY_UPDATED) {
+                            const event = data[0] as SpacesReadOnlyUpdated;
+                            if (!promises.resolve(data[0].internalMessageId, event)) {
+                                this.#notifier.notify(SpaceEvent.SPACES_READ_ONLY_UPDATED, event);
+                            }
+                        } else if (data[0].type === SpaceEvent.SPACES_ACTIVITY_ORDER) {
+                            promises.resolve(data[0].internalMessageId, data[0] as SpacesActivityOrder);
                         } else if (data[0].type === SfuEvent.USER_MEETINGS) {
                             const event = data[0] as MeetingsPreviewEvent;
                             this.#notifier.notify(SfuEvent.USER_MEETINGS, event);
@@ -4438,6 +4447,26 @@ export class SfuExtended {
                 meetingNodeMode: options.meetingNodeMode,
                 meetingNodeName: options.meetingNodeName
             }, resolve, reject);
+        });
+    }
+
+    public setActiveSpaces(options: {
+        spaceIds: Array<string>
+    }) {
+        this.#checkAuthenticated();
+        const self = this;
+        return new Promise<SpacesReadOnlyUpdated>(function (resolve, reject) {
+            self.#emmitAction(InternalApi.SET_ACTIVE_SPACES, {
+                spaceIds: options.spaceIds
+            }, resolve, reject);
+        });
+    }
+
+    public getSpacesActivityOrder() {
+        this.#checkAuthenticated();
+        const self = this;
+        return new Promise<SpacesActivityOrder>(function (resolve, reject) {
+            self.#emmitAction(InternalApi.GET_SPACES_ACTIVITY_ORDER, {}, resolve, reject);
         });
     }
 
