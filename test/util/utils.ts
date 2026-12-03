@@ -4,7 +4,7 @@ import {TEST_USER_0, TEST_USER_1, url} from "./constants";
 import {Verbosity} from "../../src/sdk/logger";
 const { URL } = require('url');
 import {v4 as uuidv4} from 'uuid';
-import {MessageAttachmentType, SfuEvent} from "../../src/sdk/constants";
+import {ClientFeature, MessageAttachmentType, SfuEvent} from "../../src/sdk/constants";
 
 export type WaitCondition = (room: RoomExtended) => boolean;
 
@@ -81,12 +81,13 @@ export async function connect(userConfig: {
     email: string,
     password: string,
     nickname: string
-}) {
+}, features?: Array<ClientFeature>) {
     const sfu = new SfuExtended(Verbosity.DEBUG, () => "[" + userConfig.username + " | " + expect.getState().currentTestName + "]");
     await sfu.connect({
         url: url,
         ...userConfig,
-        username: userConfig.email
+        username: userConfig.email,
+        features
     });
     return sfu;
 }

@@ -42,6 +42,7 @@ import {
     GetMessagesDifferenceConfig,
     MessagesDifferenceEvent,
     ConnectionDetails,
+    ClientFeature,
     ConnectionFailedEvent,
     CreatedRoom,
     FirstAndLastChatMessage,
@@ -141,6 +142,10 @@ import {
     EvictedSync,
     MeetingNameUpdatedSync,
     UnreadMessagesCountEvent,
+    UnseenMarkAdded,
+    AllUnseenMarksEvent,
+    UnseenMarksEvent,
+    UnseenMarksRemoved,
     UnreadMessagesCountUpdate,
     FriendInviteDeleted,
     NewFriendInvite,
@@ -350,6 +355,7 @@ export class SfuExtended {
      * @param options.password - The user's password (optional if `authToken` is provided).
      * @param options.authToken - The authentication token for direct login (optional if `username` and `password` are provided).
      * @param options.issuerAccessToken - An access token from the authority the server trusts, for the primary login; requires `username`, ignored unless the server issues tokens.
+     * @param options.features - What the client does itself, see {@link ClientFeature}; without {@link ClientFeature.UNSEEN_MARKS} the server takes the unseen marks out as the client reads.
      *
      * After successfully connection user contacts will receive an {@link SfuEvent.USER_PRESENCE_STATUS_UPDATED} with {@link UserPresenceStatusUpdated}
      */
@@ -365,7 +371,8 @@ export class SfuExtended {
         issuerAccessToken?: string,
         pingInterval?: number,
         device?: string,
-        details?: ConnectionDetails
+        details?: ConnectionDetails,
+        features?: Array<ClientFeature>
     }) {
         if (!options) {
             throw new TypeError("No options provided");
@@ -394,6 +401,7 @@ export class SfuExtended {
                 device: options.device,
                 details: options.details,
                 issuerAccessToken: options.issuerAccessToken,
+                features: options.features,
             }
         };
         const self = this;
@@ -763,6 +771,17 @@ export class SfuExtended {
                             this.#emitMessageCursor(event, SfuEvent.REACTION_ON_MESSAGE_ADDED, event, event.messageId);
                             if (!promises.resolve(data[0].internalMessageId, event)) {
                                 this.#notifier.notify(SfuEvent.REACTION_ON_MESSAGE_ADDED, event);
+                            }
+                        } else if (data[0].type === SfuEvent.ALL_UNSEEN_MARKS) {
+                            promises.resolve(data[0].internalMessageId, data[0] as AllUnseenMarksEvent);
+                        } else if (data[0].type === SfuEvent.UNSEEN_REACTIONS || data[0].type === SfuEvent.UNSEEN_MENTIONS) {
+                            promises.resolve(data[0].internalMessageId, data[0] as UnseenMarksEvent);
+                        } else if (data[0].type === SfuEvent.UNSEEN_REACTION_ADDED || data[0].type === SfuEvent.UNSEEN_MENTION_ADDED) {
+                            this.#notifier.notify(data[0].type, data[0] as UnseenMarkAdded);
+                        } else if (data[0].type === SfuEvent.UNSEEN_REACTIONS_REMOVED || data[0].type === SfuEvent.UNSEEN_MENTIONS_REMOVED) {
+                            const event = data[0] as UnseenMarksRemoved;
+                            if (!promises.resolve(data[0].internalMessageId, event)) {
+                                this.#notifier.notify(data[0].type, event);
                             }
                         } else if (data[0].type === SfuEvent.REACTION_ON_MESSAGE_REMOVED) {
                             const event = data[0] as AddedRemovedReactionOnMessage;
@@ -2096,6 +2115,93 @@ export class SfuExtended {
                 targetEntityId: options.targetEntityId
             }, resolve, reject);
         });
+    }
+
+    #getUnseenMarks(action: InternalApi, options: { targetEntityType: MessageTargetEntityType, targetEntityId: MessageTargetEntityId }) {
+        this.#checkAuthenticated();
+        const self = this;
+        return new Promise<UnseenMarksEvent>(function (resolve, reject) {
+            self.#emmitAction(action, {
+                targetEntityType: options.targetEntityType,
+                targetEntityId: options.targetEntityId
+            }, resolve, reject);
+        });
+    }
+
+    #markSeen(action: InternalApi, options: { targetEntityType: MessageTargetEntityType, targetEntityId: MessageTargetEntityId, messageIds: Array<string> }) {
+        this.#checkAuthenticated();
+        const self = this;
+        return new Promise<UnseenMarksRemoved>(function (resolve, reject) {
+            self.#emmitAction(action, {
+                targetEntityType: options.targetEntityType,
+                targetEntityId: options.targetEntityId,
+                messageIds: options.messageIds
+            }, resolve, reject);
+        });
+    }
+
+    /**
+     * Get the unseen reactions and mentions of the user in every Direct chat | Channel | Thread that has any,
+     * each queue in the order the marks came
+     */
+    public getAllUnseenMarks() {
+        this.#checkAuthenticated();
+        const self = this;
+        return new Promise<AllUnseenMarksEvent>(function (resolve, reject) {
+            self.#emmitAction(InternalApi.GET_ALL_UNSEEN_MARKS, {}, resolve, reject);
+        });
+    }
+
+    /**
+     * Get the unseen reactions of the user in a Direct chat | Channel | Thread: one per message of the user,
+     * in the order the first reaction of another member came to it
+     *
+     * New ones come with {@link SfuEvent.UNSEEN_REACTION_ADDED}, gone ones with {@link SfuEvent.UNSEEN_REACTIONS_REMOVED}
+     */
+    public getUnseenReactions(options: {
+        targetEntityType: MessageTargetEntityType,
+        targetEntityId: MessageTargetEntityId,
+    }) {
+        return this.#getUnseenMarks(InternalApi.GET_UNSEEN_REACTIONS, options);
+    }
+
+    /**
+     * Take messages out of the unseen reactions of the user: their reactions were seen
+     *
+     * The other sessions of the user receive {@link SfuEvent.UNSEEN_REACTIONS_REMOVED}
+     */
+    public markReactionsSeen(options: {
+        targetEntityType: MessageTargetEntityType,
+        targetEntityId: MessageTargetEntityId,
+        messageIds: Array<string>,
+    }) {
+        return this.#markSeen(InternalApi.MARK_REACTIONS_SEEN, options);
+    }
+
+    /**
+     * Get the unseen mentions of the user in a Direct chat | Channel | Thread, in the order the messages came:
+     * a tag of the user, of all or everyone, or a reply to a message of the user. A chat of two has none.
+     *
+     * New ones come with {@link SfuEvent.UNSEEN_MENTION_ADDED}, gone ones with {@link SfuEvent.UNSEEN_MENTIONS_REMOVED}
+     */
+    public getUnseenMentions(options: {
+        targetEntityType: MessageTargetEntityType,
+        targetEntityId: MessageTargetEntityId,
+    }) {
+        return this.#getUnseenMarks(InternalApi.GET_UNSEEN_MENTIONS, options);
+    }
+
+    /**
+     * Take messages out of the unseen mentions of the user: they were seen
+     *
+     * The other sessions of the user receive {@link SfuEvent.UNSEEN_MENTIONS_REMOVED}
+     */
+    public markMentionsSeen(options: {
+        targetEntityType: MessageTargetEntityType,
+        targetEntityId: MessageTargetEntityId,
+        messageIds: Array<string>,
+    }) {
+        return this.#markSeen(InternalApi.MARK_MENTIONS_SEEN, options);
     }
 
     /**

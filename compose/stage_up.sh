@@ -25,6 +25,7 @@ cp -r ./zapp-server/conf.template/* ./zapp-server/conf/
 cp ./.env.template ./.env
 
 # Compose parameters substitution
+sed -i "s|\${DOCKER_REPO}|$DOCKER_REPO|" ./.env
 sed -i "s|\${ZAPP_SERVER_IMAGE}|$ZAPP_SERVER_IMAGE|" ./.env
 sed -i "s|\${EXT_NET_SUB}|$EXT_NET_SUB|" ./.env
 sed -i "s|\${S3_ACCESS_KEY}|$S3_ACCESS_KEY|" ./.env

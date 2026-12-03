@@ -74,6 +74,20 @@ export enum SfuEvent {
     REACTION_ON_MESSAGE_ADDED = "REACTION_ON_MESSAGE_ADDED",
     /** Used to receive {@link AddedRemovedReactionOnMessage} */
     REACTION_ON_MESSAGE_REMOVED = "REACTION_ON_MESSAGE_REMOVED",
+    /** Used to receive {@link UnseenMarksEvent} of reactions */
+    UNSEEN_REACTIONS = "UNSEEN_REACTIONS",
+    /** Used to receive {@link UnseenMarkAdded} of a reaction */
+    UNSEEN_REACTION_ADDED = "UNSEEN_REACTION_ADDED",
+    /** Used to receive {@link UnseenMarksRemoved} of reactions */
+    UNSEEN_REACTIONS_REMOVED = "UNSEEN_REACTIONS_REMOVED",
+    /** Used to receive {@link UnseenMarksEvent} of mentions */
+    UNSEEN_MENTIONS = "UNSEEN_MENTIONS",
+    /** Used to receive {@link UnseenMarkAdded} of a mention */
+    UNSEEN_MENTION_ADDED = "UNSEEN_MENTION_ADDED",
+    /** Used to receive {@link UnseenMarksRemoved} of mentions */
+    UNSEEN_MENTIONS_REMOVED = "UNSEEN_MENTIONS_REMOVED",
+    /** Used to receive {@link AllUnseenMarksEvent} */
+    ALL_UNSEEN_MARKS = "ALL_UNSEEN_MARKS",
     /** Used to receive {@link SignUpStatus} */
     SIGN_UP_STATUS = "SIGN_UP_STATUS",
     /** Used to receive {@link ResetPasswordRequestStatus} */
@@ -599,6 +613,11 @@ export enum InternalApi {
     GET_FIRST_AND_LAST_MESSAGE = "getFirstAndLastMessage",
     GET_CHANNEL_PREVIEW = "getChannelPreview",
     GET_UNREAD_MESSAGES_COUNT = "getUnreadMessagesCount",
+    GET_UNSEEN_REACTIONS = "getUnseenReactions",
+    MARK_REACTIONS_SEEN = "markReactionsSeen",
+    GET_UNSEEN_MENTIONS = "getUnseenMentions",
+    MARK_MENTIONS_SEEN = "markMentionsSeen",
+    GET_ALL_UNSEEN_MARKS = "getAllUnseenMarks",
     GET_CHATS_SYNC_SUMMARY = "getChatsSyncSummary",
     GET_CHAT_CURSOR = "getChatCursor",
     GET_MESSAGES_DIFFERENCE = "getMessagesDifference",
@@ -1476,7 +1495,9 @@ export type LastReadMessageUpdated = InternalMessage & {
 export type LastReadMessageUpdate = {
     oldLastReadMessageDate: number,
     lastReadMessageDate: number,
-    lastReadMessageId: string
+    lastReadMessageId: string,
+    /** Messages of other members still unread after the update, absent when the server failed to count them */
+    unreadCount?: number
 }
 
 export type AddedRemovedReactionOnMessage = InternalMessage & {
@@ -1945,7 +1966,49 @@ export type ChannelPreviewEvent = InternalMessage & {
 export type UnreadMessagesCountEvent = InternalMessage & {
     targetEntityType: MessageTargetEntityType;
     targetEntityId: MessageTargetEntityId;
+    /** Unread messages addressed to the user: mentions and replies, or every message in a chat of two */
     unreadMessagesCount: number;
+    /** Every unread message of other members, absent when the server failed to count them */
+    unreadCount?: number;
+}
+
+/** A message with something the user has not seen yet: a reaction of another member to it, or a mention of the user */
+export type UnseenMark = {
+    messageId: string;
+    messageDate: number;
+}
+
+/** The unseen reactions or mentions of the user in an entity, one per message, in the order they came */
+export type UnseenMarksEvent = InternalMessage & {
+    targetEntityType: MessageTargetEntityType;
+    targetEntityId: MessageTargetEntityId;
+    marks: Array<UnseenMark>;
+}
+
+/** A message got into the unseen reactions (its first reaction of another member) or the unseen mentions of the user */
+export type UnseenMarkAdded = InternalMessage & UnseenMark & {
+    targetEntityType: MessageTargetEntityType;
+    targetEntityId: MessageTargetEntityId;
+}
+
+/** Messages left the unseen reactions or mentions of the user: seen, deleted, or with no reaction of another member left */
+export type UnseenMarksRemoved = InternalMessage & {
+    targetEntityType: MessageTargetEntityType;
+    targetEntityId: MessageTargetEntityId;
+    messageIds: Array<string>;
+}
+
+/** The unseen reactions and mentions of the user in one entity */
+export type EntityUnseenMarks = {
+    targetEntityType: MessageTargetEntityType;
+    targetEntityId: MessageTargetEntityId;
+    reactions: Array<UnseenMark>;
+    mentions: Array<UnseenMark>;
+}
+
+/** Every entity with unseen reactions or mentions of the user */
+export type AllUnseenMarksEvent = InternalMessage & {
+    entities: Array<EntityUnseenMarks>;
 }
 
 export type UnreadMessagesCountUpdate = InternalMessage & {
@@ -2750,6 +2813,12 @@ export enum ConnectionType {
 export type ConnectionDetails = {
     id: string,
     type: ConnectionType
+}
+
+/** What the client does itself, declared on connect; a client that declares nothing is served as the clients before the features */
+export enum ClientFeature {
+    /** The client takes the unseen reactions and mentions out of their queues as it shows them, see {@link SfuExtended.markReactionsSeen} */
+    UNSEEN_MARKS = "unseenMarks"
 }
 
 export type BitrateTestStatus = InternalMessage & {
