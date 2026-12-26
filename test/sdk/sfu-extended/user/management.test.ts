@@ -1,5 +1,5 @@
 import {SfuEvent, SfuExtended} from "../../../../src";
-import {TEST_SIGN_UP_USER_1, TEST_SIGN_UP_USER_2, TEST_USER_1, url} from "../../../util/constants";
+import {adminToken, TEST_SIGN_UP_USER_1, TEST_SIGN_UP_USER_2, TEST_USER_1, url} from "../../../util/constants";
 import {SignUpStatus, UserManagementError} from "../../../../src/sdk/constants";
 import {connect} from "../../../util/utils";
 
@@ -25,7 +25,7 @@ describe("management", () => {
                 ...TEST_SIGN_UP_USER_1
             })).rejects.toEqual(new Error(UserManagementError.OPERATION_FAILED_BY_DISCONNECT));
             await waitStatus();
-            await sfu.removeUser({url: url, id: TEST_SIGN_UP_USER_1.username});
+            await sfu.removeUser({url: url, id: TEST_SIGN_UP_USER_1.username, token: adminToken});
         });
         it('two users should sign up', async () => {
             const waitStatus = (email: string, username: string) => {
@@ -49,8 +49,8 @@ describe("management", () => {
                 ...TEST_SIGN_UP_USER_2
             })).rejects.toEqual(new Error(UserManagementError.OPERATION_FAILED_BY_DISCONNECT));
             await waitStatus(TEST_SIGN_UP_USER_2.email, TEST_SIGN_UP_USER_2.username);
-            await sfu.removeUser({url: url, id: TEST_SIGN_UP_USER_1.username});
-            await sfu.removeUser({url: url, id: TEST_SIGN_UP_USER_2.username});
+            await sfu.removeUser({url: url, id: TEST_SIGN_UP_USER_1.username, token: adminToken});
+            await sfu.removeUser({url: url, id: TEST_SIGN_UP_USER_2.username, token: adminToken});
         });
         it('should reject when user is signing up with email that already taken', async () => {
             await expect(sfu.signUp({
@@ -94,7 +94,7 @@ describe("management", () => {
                 nickname: ""
             });
             await sfu1.disconnect();
-            await sfu.removeUser({url: url, id: emailForTest});
+            await sfu.removeUser({url: url, id: emailForTest, token: adminToken});
         });
         it('should reject when email not found', async () => {
             await expect(sfu.resetPassword({url: url, email: "randomEmail@flashphoner.com"})).rejects.toHaveProperty("error", UserManagementError.EMAIL_NOT_FOUND);
@@ -111,7 +111,7 @@ describe("management", () => {
                 nickname: ""
             });
             await sfu1.disconnect();
-            await sfu.removeUser({url: url, id: usernameForTest});
+            await sfu.removeUser({url: url, id: usernameForTest, token: adminToken});
         });
     })
 });

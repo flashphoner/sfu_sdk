@@ -11,6 +11,7 @@ import {v4 as uuidv4} from 'uuid';
 // the "should not connect" cases dial, so it is derived separately and never falls back to the
 // signaling port. #OPS-70
 export const url = process.env.SFU_TEST_URL || "ws://127.0.0.1:8080/";
+export const adminToken = process.env.SFU_TEST_ADMIN_TOKEN || "sdk-tests-admin-0f3b9c6e2a7d41c8b5e0";
 export const wrongWsUrl = process.env.SFU_TEST_WRONG_URL || "ws://127.0.0.1:8081/";
 export const TEST_USER_0 = {
     username: "bob",

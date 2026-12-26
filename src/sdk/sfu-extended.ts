@@ -1544,12 +1544,16 @@ export class SfuExtended {
     }
 
     /**
-     * Remove user (internal using)
+     * Remove user (internal using).
+     *
+     * The server removes a user only for a caller that proves the administrator role: `token` is the token of a
+     * service account with that role or the access token of an administrator.
      */
     public removeUser(options: {
         url: string,
         timeout?: number,
-        id: string
+        id: string,
+        token: string
     }) {
         const connectionConfig = this.#getConnectionConfigForAnonymousUser(options.url, options.timeout);
         const self = this;
@@ -1591,6 +1595,7 @@ export class SfuExtended {
             promises.add(promiseId, resolve, reject);
             self.#connection.send(InternalApi.REMOVE_USER, {
                 id: options.id,
+                token: options.token,
                 internalMessageId: promiseId
             });
         });

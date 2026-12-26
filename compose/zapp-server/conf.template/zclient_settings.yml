@@ -17,7 +17,11 @@ selfIssuer:
 authz:
   enforcement: OFF
   requireSignedLinks: true
-  serviceAccounts: []
+  # Removing a user asks for an administrator credential; the tests clean up with this one (test/util/constants.ts).
+  serviceAccounts:
+    - name: sdk-tests
+      token: sdk-tests-admin-0f3b9c6e2a7d41c8b5e0
+      roles: [ADMIN]
 mongoConnectionTimeoutInSec: 5
 mongoKeepAliveIntervalInSec: 15
 mongoElectionTimeoutMillis: 10000
